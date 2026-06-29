@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>بحث أسعار الفنادق</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#0B1F3A;
+  --navy2:#13305A;
+  --gold:#C8991A;
+  --gold-lt:#F0D87A;
+  --gold-bg:#FDF8E7;
+  --green:#1A7A4A;
+  --green-bg:#E8F7EF;
+  --red:#C0392B;
+  --sand:#F6F4EF;
+  --white:#FFFFFF;
+  --line:#E5E0D5;
+  --ink:#1E2330;
+  --ink2:#5A6070;
+  --ink3:#9AA0AE;
+  --card-shadow:0 2px 14px rgba(11,31,58,.08);
+}
+body{font-family:'Cairo',sans-serif;background:var(--sand);color:var(--ink);direction:rtl;min-height:100vh;-webkit-tap-highlight-color:transparent;}
+
+/* ───── HEADER ───── */
+.header{
+  background:linear-gradient(160deg,var(--navy) 70%,var(--navy2));
+  color:#fff;
+  padding:16px 16px 0;
+  position:sticky;top:0;z-index:100;
+}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:36px;height:36px;background:var(--gold);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.logo-text{font-size:17px;font-weight:900;letter-spacing:-.3px;}
+.logo-sub{font-size:11px;color:#9BB0C8;font-weight:400;}
+.status-dot{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#9BB0C8;}
+.dot{width:7px;height:7px;border-radius:50%;background:#4CAF50;animation:pulse 2s infinite;}
+.dot.loading{background:var(--gold);animation:pulse 1s infinite;}
+.dot.error{background:var(--red);animation:none;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ───── SEARCH ───── */
+.search-panel{
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:16px 16px 0 0;
+  padding:14px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.search-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:11px;color:#9BB0C8;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+.field input,.field select{
+  font-family:'Cairo',sans-serif;
+  background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:10px;
+  padding:10px 12px;
+  font-size:14px;color:#fff;
+  transition:border .15s,background .15s;
+}
+.field input::placeholder{color:rgba(255,255,255,.35);}
+.field input:focus,.field select:focus{
+  outline:none;
+  border-color:var(--gold);
+  background:rgba(255,255,255,.15);
+}
+.field select option{background:var(--navy);color:#fff;}
+.field input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.7);}
+.search-btn{
+  width:100%;background:var(--gold);color:var(--navy);
+  border:none;border-radius:10px;
+  padding:13px;font-family:'Cairo',sans-serif;
+  font-size:15px;font-weight:800;cursor:pointer;
+  transition:transform .12s,opacity .12s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.search-btn:active{transform:scale(.97);opacity:.9;}
+.search-btn:disabled{opacity:.5;cursor:not-allowed;}
+
+/* ───── MAIN ───── */
+main{padding:14px;max-width:760px;margin:0 auto;}
+
+/* ───── FILTERS BAR ───── */
+.filter-bar{
+  display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;
+  scrollbar-width:none;margin-bottom:14px;
+}
+.filter-bar::-webkit-scrollbar{display:none;}
+.chip{
+  flex-shrink:0;
+  background:#fff;border:1.5px solid var(--line);
+  border-radius:20px;padding:6px 14px;
+  font-size:12.5px;font-weight:700;color:var(--ink2);
+  cursor:pointer;transition:all .15s;white-space:nowrap;
+}
+.chip.active,.chip:hover{background:var(--navy);color:#fff;border-color:var(--navy);}
+
+/* ───── SUMMARY BAR ───── */
+.summary-bar{
+  background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:10px 14px;
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:12px;font-size:13px;
+}
+.summary-bar .count{font-weight:800;color:var(--navy);}
+.summary-bar .nights{color:var(--ink2);}
+
+/* ───── HOTEL CARD ───── */
+.hotel-card{
+  background:#fff;border:1px solid var(--line);
+  border-radius:16px;margin-bottom:14px;
+  overflow:hidden;box-shadow:var(--card-shadow);
+  transition:box-shadow .2s;
+}
+.hotel-card:hover{box-shadow:0 4px 24px rgba(11,31,58,.13);}
+
+.hotel-head{
+  display:flex;gap:12px;padding:14px 14px 12px;
+  border-bottom:1px solid var(--line);
+}
+.hotel-img{
+  width:68px;height:68px;border-radius:12px;
+  background:var(--gold-bg);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:28px;overflow:hidden;
+}
+.hotel-img img{width:100%;height:100%;object-fit:cover;}
+.hotel-meta{flex:1;min-width:0;}
+.hotel-name{font-size:15.5px;font-weight:800;line-height:1.3;margin-bottom:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hotel-city{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:11.5px;color:var(--ink2);
+  background:var(--sand);border-radius:6px;padding:2px 8px;
+  font-weight:600;
+}
+.hotel-badge{
+  font-size:10px;font-weight:800;padding:3px 8px;
+  border-radius:6px;background:var(--green-bg);color:var(--green);
+  margin-right:6px;
+}
+
+/* ───── COMPARE STRIP ───── */
+.compare-strip{
+  padding:10px 14px;
+  background:var(--gold-bg);
+  border-bottom:1px solid #ECD97E;
+  display:flex;gap:6px;overflow-x:auto;
+  scrollbar-width:none;
+}
+.compare-strip::-webkit-scrollbar{display:none;}
+.strip-item{
+  flex-shrink:0;
+  background:#fff;border:1.5px solid #ECD97E;
+  border-radius:10px;padding:6px 10px;
+  text-align:center;min-width:90px;
+}
+.strip-item.best{
+  background:var(--navy);border-color:var(--navy);color:#fff;
+}
+.strip-item .s-name{font-size:10px;font-weight:700;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:90px;display:block;
+}
+.strip-item .s-price{font-size:14px;font-weight:900;display:block;margin-top:1px;}
+.strip-item.best .s-name{color:var(--gold-lt);}
+.strip-item.best .s-price{color:#fff;}
+.strip-item .s-type{font-size:9.5px;font-weight:600;opacity:.6;display:block;}
+
+/* ───── PRICE TABLE ───── */
+.price-section{padding:12px 14px;}
+.supplier-block{margin-bottom:12px;}
+.supplier-block:last-child{margin-bottom:0;}
+.supplier-name{
+  font-size:11.5px;font-weight:800;color:var(--ink2);
+  text-transform:uppercase;letter-spacing:.4px;
+  padding-bottom:6px;border-bottom:1px solid var(--line);
+  margin-bottom:8px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.supplier-tag-best{
+  font-size:9.5px;background:var(--green-bg);color:var(--green);
+  padding:2px 7px;border-radius:5px;font-weight:700;text-transform:none;letter-spacing:0;
+}
+.room-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 0;border-bottom:1px dashed var(--line);
+}
+.room-row:last-child{border-bottom:none;}
+.room-type{font-size:13px;font-weight:700;color:var(--ink);}
+.room-type span{
+  display:inline-block;width:36px;height:20px;
+  background:var(--navy);color:#fff;
+  border-radius:5px;font-size:10px;font-weight:800;
+  text-align:center;line-height:20px;margin-left:6px;
+}
+.room-price-wrap{text-align:left;}
+.room-price{font-size:15px;font-weight:900;color:var(--ink);}
+.room-price.cheapest{color:var(--green);}
+.room-total{font-size:10.5px;color:var(--ink3);display:block;}
+.room-na{font-size:13px;color:var(--ink3);}
+.cheapest-badge{
+  font-size:9px;font-weight:800;
+  background:var(--green-bg);color:var(--green);
+  padding:1px 6px;border-radius:4px;margin-bottom:1px;display:inline-block;
+}
+
+/* ───── CHART BAR ───── */
+.chart-section{padding:0 14px 12px;}
+.chart-title{font-size:11px;color:var(--ink3);font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.4px;}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.bar-label{font-size:11.5px;width:80px;font-weight:600;color:var(--ink2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;flex-shrink:0;}
+.bar-wrap{flex:1;background:var(--sand);border-radius:4px;height:18px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.bar-fill.navy{background:var(--navy);}
+.bar-fill.gold{background:var(--gold);}
+.bar-val{font-size:11px;font-weight:800;width:52px;text-align:left;color:var(--ink2);flex-shrink:0;}
+
+/* ───── CARD FOOTER ───── */
+.card-foot{
+  padding:10px 14px;background:var(--sand);
+  display:flex;gap:8px;align-items:center;justify-content:space-between;
+  border-top:1px solid var(--line);
+}
+.nights-badge{
+  font-size:12px;color:var(--ink2);font-weight:600;
+  display:flex;align-items:center;gap:4px;
+}
+.btn-wa{
+  background:var(--green);color:#fff;border:none;
+  border-radius:9px;padding:8px 14px;
+  font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;
+  cursor:pointer;text-decoration:none;
+  display:flex;align-items:center;gap:5px;transition:opacity .15s;
+}
+.btn-wa:active{opacity:.85;}
+
+/* ───── STATES ───── */
+.state-box{text-align:center;padding:50px 20px;color:var(--ink2);}
+.state-box .icon{font-size:42px;margin-bottom:12px;}
+.state-box h3{font-size:16px;font-weight:800;margin-bottom:6px;color:var(--ink);}
+.state-box p{font-size:13px;line-height:1.7;}
+.error-card{
+  background:#FDF3F2;border:1px solid #F5C0BC;
+  border-radius:14px;padding:16px;margin:14px;
+}
+.error-card h3{color:var(--red);font-size:14.5px;margin-bottom:8px;}
+.error-card p{font-size:12.5px;color:#7B3B38;line-height:1.7;}
+.error-card code{
+  display:block;background:#fff;border:1px solid #F5C0BC;
+  border-radius:7px;padding:8px 10px;margin-top:8px;
+  font-size:11.5px;color:var(--red);word-break:break-all;
+}
+
+/* ───── TOOLTIP PERIOD ───── */
+.period-note{
+  font-size:10px;color:var(--ink3);
+  padding:4px 14px 6px;text-align:left;
+}
+
+/* ───── RESPONSIVE ───── */
+@media(min-width:600px){
+  .search-row{grid-template-columns:1fr 1fr 1fr;}
+  .hotel-img{width:80px;height:80px;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-icon">🏨</div>
+      <div>
+        <div class="logo-text">بحث الفنادق</div>
+        <div class="logo-sub">مقارنة أسعار الموردين</div>
+      </div>
+    </div>
+    <div class="status-dot">
+      <div class="dot loading" id="statusDot"></div>
+      <span id="statusText">جاري التحميل...</span>
+    </div>
+  </div>
+
+  <div class="search-panel">
+    <div class="field">
+      <label>اسم الفندق أو المدينة</label>
+      <input id="queryInput" type="text" list="hotelList" placeholder="مثال: Sultan Bey أو الغردقة" autocomplete="off">
+      <datalist id="hotelList"></datalist>
+    </div>
+    <div class="search-row">
+      <div class="field">
+        <label>تاريخ الوصول</label>
+        <input id="checkinInput" type="date">
+      </div>
+      <div class="field">
+        <label>تاريخ المغادرة</label>
+        <input id="checkoutInput" type="date">
+      </div>
+    </div>
+    <button class="search-btn" id="searchBtn" disabled>
+      🔍 بحث عن أسعار
+    </button>
+  </div>
+</div>
+
+<main>
+  <div id="filterBar" class="filter-bar" style="display:none"></div>
+  <div id="results">
+    <div class="state-box">
+      <div class="icon">⏳</div>
+      <h3>جاري تحميل بيانات الموردين</h3>
+      <p>يتم جلب الأسعار من الشيت، لحظة من فضلك...</p>
+    </div>
+  </div>
+</main>
+
+<script>
+// ══════════════════════════════════════════
+// CONFIG — غيّر SHEET_ID فقط
+// ══════════════════════════════════════════
+const SHEET_ID   = "1yCVT9gLURl6VHjI-Rfkm1Xp-US7JRpLXs4uPCWjHACk";
+const MASTER_TAB = "Master";
+const IMAGES_TAB = "HotelImages";
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let allRows   = [];
+let imagesMap = {};
+let cities    = new Set();
+let suppliers = [];
+
+// ══════════════════════════════════════════
+// FETCH HELPERS
+// ══════════════════════════════════════════
+function gvizUrl(tab){
+  return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}`;
+}
+
+function parseCSV(text){
+  const rows=[];let row=[],field="",inQ=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(inQ){if(c==='"'){if(text[i+1]==='"'){field+='"';i++;}else inQ=false;}else field+=c;}
+    else if(c==='"')inQ=true;
+    else if(c===','){row.push(field);field="";}
+    else if(c==='\n'){row.push(field);if(row.some(x=>x!==""))rows.push(row);row=[];field="";}
+    else if(c!=='\r')field+=c;
+  }
+  if(field||row.length){row.push(field);if(row.some(x=>x!==""))rows.push(row);}
+  return rows;
+}
+
+const MONTH_MAP={
+  jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11,
+  يناير:0,فبراير:1,مارس:2,أبريل:3,مايو:4,يونيو:5,يوليو:6,أغسطس:7,سبتمبر:8,أكتوبر:9,نوفمبر:10,ديسمبر:11
+};
+
+function parseDate(s, fy=new Date().getFullYear()){
+  if(!s) return null;
+  s=s.toString().trim();
+  // DD/MM/YYYY or DD-MM-YYYY
+  let m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if(m) return new Date(+m[3],+m[2]-1,+m[1]);
+  // DD MonthName YYYY or DD MonthName
+  m=s.match(/^(\d{1,2})[\s\-]+([A-Za-zأ-ي]{3,})\.?[\s\-]*(\d{4})?$/);
+  if(m){
+    const mk=m[2].toLowerCase().replace(/[أإآ]/g,'ا');
+    const mo=MONTH_MAP[mk]??MONTH_MAP[m[2].toLowerCase().slice(0,3)];
+    if(mo!==undefined) return new Date(m[3]?+m[3]:fy, mo, +m[1]);
+  }
+  return null;
+}
+
+function parsePeriod(text, fy=new Date().getFullYear()){
+  if(!text) return null;
+  let parts=text.split(/\s+to\s+/i);
+  if(parts.length!==2) parts=text.split(/\s*[\-–]\s*/);
+  if(parts.length!==2) return null;
+  const from=parseDate(parts[0].trim(),fy);
+  const to=parseDate(parts[1].trim(),fy);
+  if(!from||!to) return null;
+  return {from,to};
+}
+
+function nights(a,b){ return Math.round((b-a)/86400000); }
+
+// ══════════════════════════════════════════
+// LOAD DATA
+// ══════════════════════════════════════════
+async function loadData(){
+  setStatus('loading','جاري التحميل...');
+  try{
+    const [mRes, iRes] = await Promise.allSettled([
+      fetch(gvizUrl(MASTER_TAB)),
+      fetch(gvizUrl(IMAGES_TAB))
+    ]);
+
+    if(mRes.status!=='fulfilled'||!mRes.value.ok) throw new Error('تعذر فتح تاب Master');
+    const masterText = await mRes.value.text();
+    const masterRows = parseCSV(masterText);
+    const fy = new Date().getFullYear();
+
+    allRows = masterRows.slice(1).map(r=>{
+      if(r.length<6||!r[2]) return null;
+      return {
+        supplier:   (r[0]||"").trim(),
+        city:       (r[1]||"").trim(),
+        hotel:      (r[2]||"").trim(),
+        hotelNorm:  normalize(r[2]),
+        roomType:   (r[4]||"").trim().toUpperCase(),
+        periodRaw:  (r[5]||"").trim(),
+        period:     parsePeriod((r[5]||"").trim(), fy),
+        price:      parseFloat((r[6]||"0").replace(/,/g,""))||0
+      };
+    }).filter(r=>r&&r.price>0&&r.hotel&&r.roomType);
+
+    // build indexes
+    suppliers = [...new Set(allRows.map(r=>r.supplier))].filter(Boolean);
+    allRows.forEach(r=>{if(r.city) cities.add(r.city);});
+
+    // images
+    if(iRes.status==='fulfilled'&&iRes.value.ok){
+      const imgText = await iRes.value.text();
+      parseCSV(imgText).slice(1).forEach(r=>{
+        if(r[0]&&r[1]) imagesMap[normalize(r[0])]=r[1].trim();
+      });
+    }
+
+    // hotel datalist
+    const dl=document.getElementById('hotelList');
+    const seen=new Set();
+    allRows.forEach(r=>{
+      if(!seen.has(r.hotel)){seen.add(r.hotel);
+        const o=document.createElement('option');o.value=r.hotel;dl.appendChild(o);}
+    });
+
+    setStatus('ok',`${allRows.length.toLocaleString()} سعر · ${suppliers.length} موردين · آخر تحديث ${new Date().toLocaleTimeString('ar-EG')}`);
+    document.getElementById('searchBtn').disabled=false;
+
+    showWelcome();
+
+  }catch(err){
+    setStatus('error','فشل تحميل البيانات');
+    document.getElementById('results').innerHTML=`
+      <div class="error-card">
+        <h3>⚠️ تعذر تحميل البيانات</h3>
+        <p>تأكد أن الشيت متاح بصلاحية <strong>"Anyone with the link → Viewer"</strong> من خيار Share.</p>
+        <code>${err.message}</code>
+      </div>`;
+  }
+}
+
+function normalize(s){
+  return (s||"").toString().toLowerCase().trim()
+    .replace(/\(.*?\)/g,'').replace(/hotel|resort|فندق|ريزورت/gi,'')
+    .replace(/\s+/g,' ').trim();
+}
+
+function setStatus(type, text){
+  const dot=document.getElementById('statusDot');
+  dot.className='dot '+(type==='loading'?'loading':type==='error'?'error':'');
+  document.getElementById('statusText').textContent=text;
+}
+
+// ══════════════════════════════════════════
+// WELCOME SCREEN — top cities
+// ══════════════════════════════════════════
+function showWelcome(){
+  const cityCount={};
+  allRows.forEach(r=>{ if(r.city) cityCount[r.city]=(cityCount[r.city]||0)+1; });
+  const top=Object.entries(cityCount).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const fb=document.getElementById('filterBar');
+  fb.style.display='flex';
+  fb.innerHTML=top.map(([c])=>
+    `<div class="chip" onclick="filterByCity('${c}')">${c}</div>`
+  ).join('');
+
+  document.getElementById('results').innerHTML=`
+    <div class="state-box">
+      <div class="icon">🔍</div>
+      <h3>ابحث عن أي فندق</h3>
+      <p>اكتب اسم الفندق أو اضغط على مدينة بالأعلى<br>وحدد تواريخ الإقامة لحساب التكلفة الإجمالية</p>
+    </div>`;
+}
+
+function filterByCity(city){
+  document.getElementById('queryInput').value=city;
+  doSearch();
+  // highlight chip
+  document.querySelectorAll('.chip').forEach(c=>{
+    c.classList.toggle('active', c.textContent===city);
+  });
+}
+
+// ══════════════════════════════════════════
+// SEARCH
+// ══════════════════════════════════════════
+function doSearch(){
+  const query  = document.getElementById('queryInput').value.trim().toLowerCase();
+  const ciVal  = document.getElementById('checkinInput').value;
+  const coVal  = document.getElementById('checkoutInput').value;
+  const checkin  = ciVal  ? new Date(ciVal)  : null;
+  const checkout = coVal  ? new Date(coVal)  : null;
+  const n = (checkin&&checkout) ? nights(checkin,checkout) : null;
+
+  if(!query){
+    document.getElementById('results').innerHTML=
+      '<div class="state-box"><div class="icon">✏️</div><h3>اكتب اسم فندق أو مدينة</h3></div>';
+    return;
+  }
+
+  const matched = allRows.filter(r=>
+    r.hotel.toLowerCase().includes(query) ||
+    r.hotelNorm.includes(query) ||
+    r.city.toLowerCase().includes(query)
+  );
+
+  if(!matched.length){
+    document.getElementById('results').innerHTML=`
+      <div class="state-box">
+        <div class="icon">😕</div>
+        <h3>لم يتم العثور على نتائج</h3>
+        <p>جرب كلمة أقصر أو اسم مختلف</p>
+      </div>`;
+    return;
+  }
+
+  // group by hotel+city
+  const groups={};
+  matched.forEach(r=>{
+    const k=r.hotelNorm+'|'+(r.city||'').toLowerCase();
+    if(!groups[k]) groups[k]={hotel:r.hotel,city:r.city,rows:[]};
+    groups[k].rows.push(r);
+  });
+
+  let html='';
+  const roomTypes=['SGL','DBL','TPL'];
+  let totalCards=0;
+
+  Object.values(groups).forEach(g=>{
+    totalCards++;
+    const supplierSet=[...new Set(g.rows.map(r=>r.supplier))];
+
+    // ── for each supplier × room type → best matching price ──
+    const matrix={}; // [supplier][roomType] = {price, total, periodRaw}
+    supplierSet.forEach(s=>{
+      matrix[s]={};
+      roomTypes.forEach(rt=>{
+        const cands=g.rows.filter(r=>r.supplier===s&&r.roomType===rt);
+        if(!cands.length) return;
+        let chosen=null;
+        if(n&&checkin&&checkout){
+          chosen=cands.find(r=>r.period&&checkin>=r.period.from&&checkout<=r.period.to);
+        }
+        if(!chosen) chosen=cands.reduce((a,b)=>a.price<b.price?a:b);
+        matrix[s][rt]={
+          price: chosen.price,
+          total: n ? chosen.price*n : null,
+          periodRaw: chosen.periodRaw
+        };
+      });
+    });
+
+    // ── cheapest per room type (across suppliers) ──
+    const cheapestSupplier={};
+    roomTypes.forEach(rt=>{
+      let min=Infinity,best=null;
+      supplierSet.forEach(s=>{
+        if(matrix[s][rt]){
+          const v=matrix[s][rt].total??matrix[s][rt].price;
+          if(v<min){min=v;best=s;}
+        }
+      });
+      cheapestSupplier[rt]=best;
+    });
+
+    // ── overall cheapest supplier (any room) ──
+    const overallMin={};
+    supplierSet.forEach(s=>{
+      roomTypes.forEach(rt=>{
+        if(matrix[s][rt]){
+          const v=matrix[s][rt].total??matrix[s][rt].price;
+          if(!overallMin[s]||v<overallMin[s]) overallMin[s]=v;
+        }
+      });
+    });
+    const bestSupplier=Object.entries(overallMin).sort((a,b)=>a[1]-b[1])[0]?.[0];
+
+    // ── image ──
+    const imgSrc=imagesMap[g.hotelNorm]||imagesMap[normalize(g.hotel)];
+    const imgHtml=imgSrc
+      ? `<img src="${escH(imgSrc)}" alt="" loading="lazy">`
+      : '🏨';
+
+    // ── compare strip (lowest price per supplier for best room) ──
+    let stripHtml='';
+    const stripItems=supplierSet.map(s=>{
+      const prices=roomTypes.map(rt=>matrix[s][rt]).filter(Boolean);
+      if(!prices.length) return null;
+      const best=prices.reduce((a,b)=>(a.total??a.price)<(b.total??b.price)?a:b);
+      return {s, price:best.price, total:best.total};
+    }).filter(Boolean).sort((a,b)=>(a.total??a.price)-(b.total??b.price));
+
+    stripItems.forEach(({s,price,total},i)=>{
+      const isBest=s===bestSupplier;
+      stripHtml+=`<div class="strip-item ${isBest?'best':''}">
+        <span class="s-name" title="${escH(s)}">${escH(s)}</span>
+        <span class="s-price">${(total??price).toLocaleString()}</span>
+        <span class="s-type">${total?n+' ليالي':'لليلة'}</span>
+      </div>`;
+    });
+
+    // ── bar chart section ──
+    const barMax=Math.max(...stripItems.map(x=>x.total??x.price),1);
+    let chartHtml=stripItems.slice(0,6).map(({s,price,total},i)=>{
+      const val=total??price;
+      const pct=Math.round(val/barMax*100);
+      const clr=i===0?'navy':'gold';
+      return `<div class="bar-row">
+        <div class="bar-label" title="${escH(s)}">${escH(s)}</div>
+        <div class="bar-wrap"><div class="bar-fill ${clr}" style="width:${pct}%"></div></div>
+        <div class="bar-val">${val.toLocaleString()}</div>
+      </div>`;
+    }).join('');
+
+    // ── supplier blocks ──
+    let supplierBlocksHtml='';
+    supplierSet.forEach(s=>{
+      const isBestS=s===bestSupplier;
+      let rowsHtml='';
+      let hasAny=false;
+      roomTypes.forEach(rt=>{
+        const cell=matrix[s][rt];
+        if(!cell) return;
+        hasAny=true;
+        const isCheapestRT=cheapestSupplier[rt]===s;
+        rowsHtml+=`<div class="room-row">
+          <div class="room-type"><span>${rt}</span>${rt==='SGL'?'سنجل':rt==='DBL'?'دبل':'تريبل'}</div>
+          <div class="room-price-wrap">
+            ${isCheapestRT?'<span class="cheapest-badge">الأرخص</span><br>':''}
+            <span class="room-price ${isCheapestRT?'cheapest':''}">${cell.price.toLocaleString()} جنيه</span>
+            ${cell.total?`<span class="room-total">إجمالي ${cell.total.toLocaleString()} جنيه</span>`:''}
+          </div>
+        </div>`;
+      });
+      if(!hasAny) return;
+      supplierBlocksHtml+=`<div class="supplier-block">
+        <div class="supplier-name">
+          ${escH(s)}
+          ${isBestS?'<span class="supplier-tag-best">✓ الأرخص</span>':''}
+        </div>
+        ${rowsHtml}
+      </div>`;
+    });
+
+    // ── WA message ──
+    const bestRT = roomTypes.find(rt=>cheapestSupplier[rt]===bestSupplier) || 'DBL';
+    const bestCell = matrix[bestSupplier]?.[bestRT];
+    const waMsg = [
+      `🏨 ${g.hotel}`,
+      g.city ? `📍 ${g.city}` : '',
+      ciVal&&coVal ? `📅 ${ciVal} ← → ${coVal}` : '',
+      n ? `🌙 ${n} ليالي` : '',
+      bestSupplier ? `🏷️ أرخص مورد: ${bestSupplier}` : '',
+      bestCell ? `💰 ${bestRT}: ${(bestCell.total??bestCell.price).toLocaleString()} جنيه` : ''
+    ].filter(Boolean).join('\n');
+
+    html+=`<div class="hotel-card">
+      <div class="hotel-head">
+        <div class="hotel-img">${imgHtml}</div>
+        <div class="hotel-meta">
+          <div class="hotel-name">${escH(g.hotel)}</div>
+          <div style="margin-top:5px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
+            ${g.city?`<span class="hotel-city">📍 ${escH(g.city)}</span>`:''}
+            ${bestSupplier?`<span class="hotel-badge">أرخص: ${escH(bestSupplier)}</span>`:''}
+          </div>
+        </div>
+      </div>
+
+      ${stripHtml?`<div class="compare-strip">${stripHtml}</div>`:''}
+
+      <div class="chart-section">
+        <div class="chart-title">مقارنة الأسعار — ${n?`إجمالي ${n} ليالي`:'سعر الليلة'}</div>
+        ${chartHtml}
+      </div>
+
+      <div class="price-section">${supplierBlocksHtml}</div>
+
+      <div class="card-foot">
+        <div class="nights-badge">
+          ${n ? `🌙 ${n} ليالي` : '⚠️ حدد التواريخ لحساب الإجمالي'}
+        </div>
+        ${bestSupplier?`<a class="btn-wa" href="https://wa.me/?text=${encodeURIComponent(waMsg)}" target="_blank">📤 واتساب</a>`:''}
+      </div>
+    </div>`;
+  });
+
+  // summary
+  const sumBar=`<div class="summary-bar">
+    <span><span class="count">${totalCards}</span> فندق</span>
+    <span class="nights">${n?`${n} ليالي محسوبة`:'بدون تاريخ'}</span>
+  </div>`;
+
+  document.getElementById('results').innerHTML = sumBar + html;
+}
+
+function escH(s){
+  return (s||'').toString().replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+}
+
+// ══════════════════════════════════════════
+// EVENTS
+// ══════════════════════════════════════════
+document.getElementById('searchBtn').addEventListener('click', doSearch);
+document.getElementById('queryInput').addEventListener('keydown', e=>{
+  if(e.key==='Enter') doSearch();
+});
+
+// auto-set checkout +1 when checkin changes
+document.getElementById('checkinInput').addEventListener('change', function(){
+  const co=document.getElementById('checkoutInput');
+  if(!co.value||co.value<=this.value){
+    const d=new Date(this.value);d.setDate(d.getDate()+1);
+    co.value=d.toISOString().slice(0,10);
+  }
+});
+
+// ══════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════
+loadData();
+</script>
+</body>
+</html>
